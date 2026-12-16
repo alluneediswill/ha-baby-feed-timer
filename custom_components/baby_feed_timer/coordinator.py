@@ -49,22 +49,42 @@ class BabyFeedTimerCoordinator(DataUpdateCoordinator):
         )
         self.active_timer: Optional[Dict[str, Any]] = None
         self.last_created_sync_id: Optional[str] = None
+        self.bottle_amount_ml: float = 120.0
+        self.bottle_milk_type: str = "formula"
 
     async def async_load_state(self) -> None:
-        """Restore active timer and last created syncId from HA storage."""
+        """Restore active timer, last created syncId, and bottle presets from HA storage."""
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self.active_timer = stored.get("active_timer")
             self.last_created_sync_id = stored.get("last_created_sync_id")
+            if stored.get("bottle_amount_ml") is not None:
+                self.bottle_amount_ml = float(stored["bottle_amount_ml"])
+            if stored.get("bottle_milk_type") in ("formula", "breast_milk"):
+                self.bottle_milk_type = str(stored["bottle_milk_type"])
 
     async def _async_save_state(self) -> None:
-        """Persist active timer and last created syncId to HA storage."""
+        """Persist active timer, last created syncId, and bottle presets to HA storage."""
         await self._store.async_save(
             {
                 "active_timer": self.active_timer,
                 "last_created_sync_id": self.last_created_sync_id,
+                "bottle_amount_ml": self.bottle_amount_ml,
+                "bottle_milk_type": self.bottle_milk_type,
             }
         )
+
+    async def async_set_bottle_amount_ml(self, amount_ml: float) -> None:
+        """Update and persist the bottle feed amount used by the Log Bottle button."""
+        self.bottle_amount_ml = round(float(amount_ml), 1)
+        await self._async_save_state()
+        self.async_update_listeners()
+
+    async def async_set_bottle_milk_type(self, milk_type: str) -> None:
+        """Update and persist the milk type used by the Log Bottle button."""
+        self.bottle_milk_type = str(milk_type)
+        await self._async_save_state()
+        self.async_update_listeners()
 
     async def async_start_timer(
         self, timer_type: str, notes: Optional[str] = None

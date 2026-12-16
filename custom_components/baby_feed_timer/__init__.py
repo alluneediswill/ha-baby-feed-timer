@@ -51,7 +51,7 @@ from .models import (
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SELECT]
 SERVICES_REGISTERED_KEY = "_services_registered"
 
 

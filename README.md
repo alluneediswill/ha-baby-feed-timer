@@ -17,6 +17,10 @@ A native Home Assistant custom integration for [Baby Feed Timer](https://play.go
   - `baby_feed_timer.start_timer` / `stop_timer` / `cancel_timer` (persistent across HA restarts for `feed_left`, `feed_right`, and `sleep`)
   - `baby_feed_timer.delete_log` (deletes by `sync_id`, or omits `sync_id` to undo the last HA-created log!)
   - `baby_feed_timer.refresh`
+- **Native HA Controls (per child device — ready for Dashboards & Voice Assistant Expose):**
+  - `Log Wet Diaper`, `Log Dirty Diaper`, `Log Wet and Dirty Diaper` (`button`)
+  - `Bottle Feed Amount` (`number`, mL, persisted across restarts) + `Bottle Milk Type` (`select`, `formula` / `breast_milk`) + `Log Bottle Feed` (`button`)
+  - `Undo Last Log` (`button`)
 - **Native HA Sensors (per child device):**
   - `Last Feed`, `Last Feed Summary` (voice-friendly relative-time summary in mL of the last feed, plus previous feed if within 2 hours, and today's total), `Last Diaper`, `Last Sleep` (timestamp + rich attributes)
   - `Bottle Volume Today` (`mL`, with `amount_oz` & count attributes)
