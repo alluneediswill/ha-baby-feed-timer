@@ -20,9 +20,9 @@ CONF_CHILD_SYNC_ID = "child_sync_id"
 CONF_CHILD_NAME = "child_name"
 CONF_SCAN_INTERVAL = "scan_interval"
 
-DEFAULT_SCAN_INTERVAL_SECONDS = 300  # 5 minutes (lock-free ETag polling)
+DEFAULT_SCAN_INTERVAL_SECONDS = 3600  # 1 hour (lock-free ETag polling)
 MIN_SCAN_INTERVAL_SECONDS = 60
-MAX_SCAN_INTERVAL_SECONDS = 3600
+MAX_SCAN_INTERVAL_SECONDS = 86400
 
 # Sync operation types (from SyncManager)
 SYNC_TYPE_CREATE = 0

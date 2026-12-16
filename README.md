@@ -56,7 +56,7 @@ You can verify live sync against your phone from your PC first (no extra `pip` p
    - Enter your Baby Feed Timer email & password.
    - If you have multiple children, pick the child from the dropdown (single-child accounts auto-configure immediately).
 4. **Adjust Polling Interval (Optional):**
-   - Click **Configure** on the Baby Feed Timer integration card to change the lock-free polling interval (default `300s` / 5 minutes, minimum `60s`).
+   - Click **Configure** on the Baby Feed Timer integration card to change the lock-free polling interval (default `3600s` / 1 hour, minimum `60s`).
 
 ---
 
