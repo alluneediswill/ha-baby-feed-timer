@@ -1,0 +1,378 @@
+log_diaper:
+  name: Log Diaper
+  description: Log a diaper change to Baby Feed Timer and sync across devices.
+  fields:
+    condition:
+      name: Condition
+      description: Diaper condition.
+      required: true
+      default: wet
+      selector:
+        select:
+          options:
+            - label: Wet
+              value: wet
+            - label: Dirty
+              value: dirty
+            - label: Wet & Dirty
+              value: wet_and_dirty
+    notes:
+      name: Notes
+      description: Optional notes for this diaper change.
+      selector:
+        text:
+    start_time:
+      name: Timestamp
+      description: Optional ISO-8601 timestamp (defaults to now).
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      description: Optional child UUID (only required when multiple children are configured).
+      selector:
+        text:
+
+log_bottle:
+  name: Log Bottle Feed
+  description: Log a bottle feed (specify either amount_ml or amount_oz).
+  fields:
+    amount_ml:
+      name: Amount (mL)
+      description: Volume in milliliters (takes precedence over amount_oz if both are set).
+      example: 120
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 5
+          unit_of_measurement: mL
+          mode: box
+    amount_oz:
+      name: Amount (fl oz)
+      description: Volume in US fluid ounces (automatically converted to mL).
+      example: 4
+      selector:
+        number:
+          min: 0
+          max: 16
+          step: 0.5
+          unit_of_measurement: fl oz
+          mode: box
+    milk_type:
+      name: Milk Type
+      required: true
+      default: formula
+      selector:
+        select:
+          options:
+            - label: Formula
+              value: formula
+            - label: Breast Milk
+              value: breast_milk
+    notes:
+      name: Notes
+      selector:
+        text:
+    start_time:
+      name: Timestamp
+      description: Optional ISO-8601 timestamp (defaults to now).
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+log_breast_feed:
+  name: Log Breast Feed
+  description: Log a completed breastfeeding session.
+  fields:
+    side:
+      name: Side
+      required: true
+      default: left
+      selector:
+        select:
+          options:
+            - label: Left
+              value: left
+            - label: Right
+              value: right
+            - label: Both
+              value: both
+    duration_minutes:
+      name: Duration (minutes)
+      description: Duration in minutes (left side duration when side is 'both').
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 180
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    duration_right_minutes:
+      name: Right Side Duration (minutes)
+      description: Right side duration in minutes (used when side is 'both').
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 180
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    last_breast:
+      name: Last Breast
+      description: Which side finished last (used when side is 'both').
+      selector:
+        select:
+          options:
+            - label: Left
+              value: left
+            - label: Right
+              value: right
+    notes:
+      name: Notes
+      selector:
+        text:
+    start_time:
+      name: Start Time
+      selector:
+        text:
+    end_time:
+      name: End Time
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+log_express:
+  name: Log Express / Pump
+  description: Log a breast pumping session (specify amount_ml or amount_oz).
+  fields:
+    amount_ml:
+      name: Amount (mL)
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 5
+          unit_of_measurement: mL
+          mode: box
+    amount_oz:
+      name: Amount (fl oz)
+      selector:
+        number:
+          min: 0
+          max: 16
+          step: 0.5
+          unit_of_measurement: fl oz
+          mode: box
+    side:
+      name: Side
+      default: both
+      selector:
+        select:
+          options:
+            - label: Left
+              value: left
+            - label: Right
+              value: right
+            - label: Both
+              value: both
+    duration_minutes:
+      name: Duration (minutes)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    notes:
+      name: Notes
+      selector:
+        text:
+    start_time:
+      name: Timestamp
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+log_sleep:
+  name: Log Sleep
+  description: Log a completed sleep session (provide duration_minutes or start_time + end_time).
+  fields:
+    duration_minutes:
+      name: Duration (minutes)
+      selector:
+        number:
+          min: 1
+          max: 1440
+          step: 5
+          unit_of_measurement: min
+          mode: box
+    start_time:
+      name: Start Time
+      selector:
+        text:
+    end_time:
+      name: End Time
+      selector:
+        text:
+    notes:
+      name: Notes
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+log_solid:
+  name: Log Solid Food
+  description: Log a solid food meal.
+  fields:
+    title:
+      name: Food
+      required: true
+      example: Avocado puree
+      selector:
+        text:
+    reaction:
+      name: Reaction
+      default: liked
+      selector:
+        select:
+          options:
+            - label: Liked
+              value: liked
+            - label: Neutral
+              value: neutral
+            - label: Disliked
+              value: disliked
+    notes:
+      name: Notes
+      selector:
+        text:
+    start_time:
+      name: Timestamp
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+log_growth:
+  name: Log Growth
+  description: Log baby's weight (kg) and/or length (cm).
+  fields:
+    weight_kg:
+      name: Weight (kg)
+      selector:
+        number:
+          min: 0
+          max: 30
+          step: 0.01
+          unit_of_measurement: kg
+          mode: box
+    height_cm:
+      name: Length / Height (cm)
+      selector:
+        number:
+          min: 0
+          max: 150
+          step: 0.1
+          unit_of_measurement: cm
+          mode: box
+    notes:
+      name: Notes
+      selector:
+        text:
+    start_time:
+      name: Timestamp
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+start_timer:
+  name: Start Timer
+  description: Start a persistent Home Assistant timer for feeding or sleep (logged to Baby Feed Timer when stopped).
+  fields:
+    timer_type:
+      name: Timer Type
+      required: true
+      selector:
+        select:
+          options:
+            - label: Breast Feed (Left)
+              value: feed_left
+            - label: Breast Feed (Right)
+              value: feed_right
+            - label: Sleep
+              value: sleep
+    notes:
+      name: Notes
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+stop_timer:
+  name: Stop Timer & Log
+  description: Stop the running Home Assistant timer and upload the completed session to Baby Feed Timer.
+  fields:
+    notes:
+      name: Notes
+      description: Optional notes (overrides notes provided when starting the timer).
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+cancel_timer:
+  name: Cancel Timer
+  description: Discard the running Home Assistant timer without uploading a log entry.
+  fields:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+delete_log:
+  name: Delete / Undo Log
+  description: Delete a log entry by sync_id (defaults to undoing the most recent Home Assistant-created log).
+  fields:
+    sync_id:
+      name: Sync ID
+      description: UUID of the log to delete (omit to undo the last log created by Home Assistant).
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
+refresh:
+  name: Refresh Logs
+  description: Immediately poll Baby Feed Timer for the latest synced logs.
+  fields:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:

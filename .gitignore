@@ -1,0 +1,24 @@
+# Local secrets & environment
+.env
+.env.*
+!.env.example
+
+# Captured network traffic & APKs
+*.har
+*.apk
+*.dex
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Baby Feed Timer",
+        "description": "Sign in with your Baby Feed Timer cloud sync account (More -> My Account in the mobile app).",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "child": {
+        "title": "Select Child",
+        "description": "Choose which child profile to track in Home Assistant.",
+        "data": {
+          "child_sync_id": "Child"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Baby Feed Timer servers. Check your internet connection and try again.",
+      "invalid_auth": "Invalid email or password.",
+      "no_children": "No synced child profiles were found on this account. Open the mobile app to sync at least once first.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This child profile is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Baby Feed Timer Options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  }
+}
