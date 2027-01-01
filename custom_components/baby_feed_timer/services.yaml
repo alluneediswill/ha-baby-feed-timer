@@ -83,6 +83,70 @@ log_bottle:
       selector:
         text:
 
+update_last_bottle_amount:
+  name: Update Last Bottle Amount
+  description: >-
+    Update the volume of the most recent bottle feed entry (preserving its original
+    timestamp, milk type, and notes). Specify one of amount_ml, amount_oz, or add_ml.
+  fields:
+    amount_ml:
+      name: New Amount (mL)
+      description: Set the bottle volume to this exact amount in milliliters.
+      example: 150
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 5
+          unit_of_measurement: mL
+          mode: box
+    amount_oz:
+      name: New Amount (fl oz)
+      description: Set the bottle volume in US fluid ounces (automatically converted to mL).
+      example: 5
+      selector:
+        number:
+          min: 0
+          max: 16
+          step: 0.5
+          unit_of_measurement: fl oz
+          mode: box
+    add_ml:
+      name: Add / Subtract Amount (mL)
+      description: Add (or subtract with a negative number) mL to the existing bottle amount.
+      example: 30
+      selector:
+        number:
+          min: -500
+          max: 500
+          step: 5
+          unit_of_measurement: mL
+          mode: box
+    milk_type:
+      name: Milk Type (Optional Override)
+      description: Leave blank to keep the original entry's milk type.
+      selector:
+        select:
+          options:
+            - label: Formula
+              value: formula
+            - label: Breast Milk
+              value: breast_milk
+    notes:
+      name: Notes (Optional Override)
+      description: Leave blank to keep the original entry's notes.
+      selector:
+        text:
+    sync_id:
+      name: Target Sync ID (Optional)
+      description: Optional UUID of a specific bottle entry to update (defaults to the latest feed).
+      selector:
+        text:
+    child_sync_id:
+      name: Child Sync ID
+      selector:
+        text:
+
 log_breast_feed:
   name: Log Breast Feed
   description: Log a completed breastfeeding session.

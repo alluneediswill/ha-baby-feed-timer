@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -145,6 +145,36 @@ class BabyFeedTimerCoordinator(DataUpdateCoordinator):
 
         return {
             "sync_id": sync_id,
+            "sync_date": result.get("syncDate"),
+            "child_sync_id": self.child_sync_id,
+        }
+
+    async def async_push_batch_and_refresh(
+        self,
+        records: List[Dict[str, Any]],
+        new_created_sync_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Atomically push multiple SyncRecords (e.g., delete + create edit) and refresh."""
+        result = await self.client.async_push_logs(records)
+        if new_created_sync_id:
+            self.last_created_sync_id = str(new_created_sync_id)
+            await self._async_save_state()
+
+        try:
+            logs = await self.client.async_get_child_logs(
+                self.child_sync_id, force_refresh=True
+            )
+            summary = summarize_logs(logs, now_local=dt_util.now())
+            self.async_set_updated_data(summary)
+        except Exception as err:
+            _LOGGER.warning(
+                "Batch sync uploaded (new syncId=%s), but immediate sensor refresh failed: %s",
+                new_created_sync_id,
+                err,
+            )
+
+        return {
+            "sync_id": new_created_sync_id,
             "sync_date": result.get("syncDate"),
             "child_sync_id": self.child_sync_id,
         }

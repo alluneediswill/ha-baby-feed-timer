@@ -9,6 +9,7 @@ A native Home Assistant custom integration for [Baby Feed Timer](https://play.go
 - **Native HA Actions:**
   - `baby_feed_timer.log_diaper` (`wet`, `dirty`, `wet_and_dirty`)
   - `baby_feed_timer.log_bottle` (`amount_ml` or `amount_oz`, `formula` or `breast_milk`)
+  - `baby_feed_timer.update_last_bottle_amount` (`amount_ml`, `amount_oz`, or relative `add_ml` — atomically updates the most recent bottle feed while preserving its original timestamp, milk type, and notes)
   - `baby_feed_timer.log_breast_feed` (`left`, `right`, or `both` with durations)
   - `baby_feed_timer.log_express` (pumping volume + side + duration)
   - `baby_feed_timer.log_sleep` (duration or start/end timestamps)
@@ -110,7 +111,21 @@ data:
   milk_type: formula
 ```
 
-### 3. Undo Last Home Assistant Log
+### 3. Update Last Bottle Feed Amount (Exact or Top-Up)
+
+```yaml
+# Set exact amount:
+action: baby_feed_timer.update_last_bottle_amount
+data:
+  amount_ml: 150
+
+# Or add a top-up (+30 mL) to the existing last bottle:
+action: baby_feed_timer.update_last_bottle_amount
+data:
+  add_ml: 30
+```
+
+### 4. Undo Last Home Assistant Log
 
 ```yaml
 action: baby_feed_timer.delete_log

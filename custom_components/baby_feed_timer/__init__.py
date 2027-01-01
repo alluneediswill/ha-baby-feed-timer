@@ -36,6 +36,7 @@ from .const import (
     SERVICE_REFRESH,
     SERVICE_START_TIMER,
     SERVICE_STOP_TIMER,
+    SERVICE_UPDATE_LAST_BOTTLE_AMOUNT,
 )
 from .coordinator import BabyFeedTimerCoordinator
 from .models import (
@@ -47,6 +48,8 @@ from .models import (
     build_growth_log,
     build_sleep_log,
     build_solid_log,
+    build_update_bottle_records,
+    find_last_bottle_feed,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -160,6 +163,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             for svc in (
                 SERVICE_LOG_DIAPER,
                 SERVICE_LOG_BOTTLE,
+                SERVICE_UPDATE_LAST_BOTTLE_AMOUNT,
                 SERVICE_LOG_BREAST_FEED,
                 SERVICE_LOG_EXPRESS,
                 SERVICE_LOG_SLEEP,
@@ -205,6 +209,36 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 notes=call.data.get("notes"),
             )
             return await coord.async_push_and_refresh(record)
+        except (ValueError, BabyFeedTimerError) as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def handle_update_last_bottle_amount(call: ServiceCall) -> Dict[str, Any]:
+        coord = _resolve_coordinator(hass, call.data.get("child_sync_id"))
+        try:
+            # Always fetch fresh logs first so we never edit a stale feed entry
+            logs = await coord.client.async_get_child_logs(
+                coord.child_sync_id, force_refresh=True
+            )
+            existing = find_last_bottle_feed(
+                logs, target_sync_id=call.data.get("sync_id")
+            )
+            delete_rec, create_rec = build_update_bottle_records(
+                child_sync_id=coord.child_sync_id,
+                existing_log=existing,
+                amount_ml=call.data.get("amount_ml"),
+                amount_oz=call.data.get("amount_oz"),
+                add_ml=call.data.get("add_ml"),
+                milk_type=call.data.get("milk_type"),
+                notes=call.data.get("notes"),
+            )
+            res = await coord.async_push_batch_and_refresh(
+                [delete_rec, create_rec],
+                new_created_sync_id=create_rec["syncId"],
+            )
+            res["old_sync_id"] = delete_rec["syncId"]
+            res["old_amount_ml"] = round(float(existing.get("amount") or 0.0), 1)
+            res["new_amount_ml"] = create_rec["amount"]
+            return res
         except (ValueError, BabyFeedTimerError) as err:
             raise HomeAssistantError(str(err)) from err
 
@@ -407,6 +441,26 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 ),
                 vol.Optional("notes"): cv.string,
                 vol.Optional("start_time"): cv.string,
+                vol.Optional("child_sync_id"): cv.string,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_UPDATE_LAST_BOTTLE_AMOUNT,
+        handle_update_last_bottle_amount,
+        schema=vol.Schema(
+            {
+                vol.Optional("amount_ml"): vol.Coerce(float),
+                vol.Optional("amount_oz"): vol.Coerce(float),
+                vol.Optional("add_ml"): vol.Coerce(float),
+                vol.Optional("milk_type"): vol.In(
+                    ["formula", "breast_milk", "breastmilk"]
+                ),
+                vol.Optional("notes"): cv.string,
+                vol.Optional("sync_id"): cv.string,
                 vol.Optional("child_sync_id"): cv.string,
             }
         ),

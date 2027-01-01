@@ -247,6 +247,13 @@ def main():
     p_bottle.add_argument("milk_type", choices=["formula", "breast_milk"])
     p_bottle.add_argument("--notes", default=None)
 
+    p_upd = sub.add_parser(
+        "update-last-bottle", help="Update the mL amount of the most recent bottle feed"
+    )
+    p_upd.add_argument("--amount-ml", type=float, default=None)
+    p_upd.add_argument("--add-ml", type=float, default=None)
+    p_upd.add_argument("--sync-id", default=None)
+
     p_del = sub.add_parser("delete", help="Delete a log entry by syncId")
     p_del.add_argument("sync_id")
 
@@ -308,6 +315,24 @@ def main():
         )
         res = client.push_logs([rec])
         print("Logged bottle! syncId={} syncDate={}".format(rec["syncId"], res.get("syncDate")))
+        return 0
+
+    if args.cmd == "update-last-bottle":
+        logs = client.get_child_logs(child_id)
+        existing = MODELS.find_last_bottle_feed(logs, target_sync_id=args.sync_id)
+        del_rec, new_rec = MODELS.build_update_bottle_records(
+            child_id, existing, amount_ml=args.amount_ml, add_ml=args.add_ml
+        )
+        res = client.push_logs([del_rec, new_rec])
+        print(
+            "Updated bottle! {} mL -> {} mL (old={}, new={}, syncDate={})".format(
+                existing.get("amount"),
+                new_rec["amount"],
+                del_rec["syncId"],
+                new_rec["syncId"],
+                res.get("syncDate"),
+            )
+        )
         return 0
 
     if args.cmd == "delete":

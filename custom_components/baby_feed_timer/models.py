@@ -419,6 +419,118 @@ def build_delete_log(
     )
 
 
+def find_last_bottle_feed(
+    logs: List[Dict[str, Any]],
+    target_sync_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Locate the target bottle feed entry (or verify the latest feed is a bottle).
+
+    When `target_sync_id` is omitted, checks the most recent feed (`logType` 1 or 2)
+    and ensures it is a bottle feed (`logType` 2) so we never silently edit an older
+    bottle when the latest feed was actually a breast feed.
+    """
+    if target_sync_id:
+        wanted = target_sync_id.strip()
+        for item in logs:
+            if str(item.get("syncId") or "") == wanted:
+                if int(item.get("logType") or 0) != LOG_TYPE_BOTTLE:
+                    raise ValueError(
+                        "Log entry '{}' is not a bottle feed (logType={})".format(
+                            wanted, item.get("logType")
+                        )
+                    )
+                return item
+        raise ValueError("No log entry found with sync_id '{}'".format(wanted))
+
+    def _sort_key(item: Dict[str, Any]) -> datetime:
+        dt = parse_sync_timestamp(item.get("startDate")) or parse_sync_timestamp(
+            item.get("syncEditDate")
+        )
+        return dt or datetime.min.replace(tzinfo=timezone.utc)
+
+    sorted_logs = sorted(logs, key=_sort_key, reverse=True)
+    for item in sorted_logs:
+        lt = item.get("logType")
+        if lt in (LOG_TYPE_BOTTLE, LOG_TYPE_BREAST):
+            if lt != LOG_TYPE_BOTTLE:
+                raise ValueError(
+                    "The most recent feed is not a bottle feed (logType={})".format(lt)
+                )
+            return item
+
+    raise ValueError("No feed entries found to update")
+
+
+def build_update_bottle_records(
+    child_sync_id: str,
+    existing_log: Dict[str, Any],
+    amount_ml: Optional[float] = None,
+    amount_oz: Optional[float] = None,
+    add_ml: Optional[float] = None,
+    milk_type: Optional[str] = None,
+    notes: Optional[str] = None,
+    edit_time: Optional[datetime] = None,
+    new_id: Optional[str] = None,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Build atomic (delete_record, create_record) pair matching Android edit sync.
+
+    Preserves the original `startDate`, `milkType` (unless overridden), and `notes`
+    (unless overridden). Assigns `syncEditDate` 1ms later on the replacement record
+    so remote clients replaying `syncEditDate ASC` always process delete before add.
+    """
+    if int(existing_log.get("logType") or 0) != LOG_TYPE_BOTTLE:
+        raise ValueError("Existing log entry is not a bottle feed")
+
+    old_sync_id = existing_log.get("syncId")
+    if not old_sync_id:
+        raise ValueError("Existing bottle feed is missing syncId")
+
+    provided = [v is not None for v in (amount_ml, amount_oz, add_ml)]
+    if not any(provided):
+        raise ValueError("Provide one of amount_ml, amount_oz, or add_ml")
+    if sum(1 for p in provided if p) > 1:
+        raise ValueError("Provide only one of amount_ml, amount_oz, or add_ml")
+
+    old_amount_ml = float(existing_log.get("amount") or 0.0)
+    if add_ml is not None:
+        new_amount_ml = round(old_amount_ml + float(add_ml), 1)
+    elif amount_ml is not None:
+        new_amount_ml = round(float(amount_ml), 1)
+    else:
+        new_amount_ml = round(float(amount_oz) * ML_PER_FL_OZ, 1)  # type: ignore[arg-type]
+
+    if new_amount_ml < 0:
+        raise ValueError(
+            "Resulting bottle amount ({} mL) must be non-negative".format(new_amount_ml)
+        )
+
+    if milk_type is not None:
+        resolved_milk_type = milk_type
+    else:
+        old_milk_code = int(existing_log.get("milkType") or MILK_TYPE_FORMULA)
+        resolved_milk_type = MILK_TYPE_NAMES.get(old_milk_code, "formula")
+
+    resolved_notes = notes if notes is not None else existing_log.get("notes")
+    orig_start = parse_sync_timestamp(existing_log.get("startDate"))
+
+    now = edit_time or utc_now()
+    delete_rec = build_delete_log(
+        child_sync_id=child_sync_id,
+        target_sync_id=str(old_sync_id),
+        edit_time=now,
+    )
+    create_rec = build_bottle_log(
+        child_sync_id=child_sync_id,
+        amount_ml=new_amount_ml,
+        milk_type=resolved_milk_type,
+        start_time=orig_start,
+        notes=resolved_notes,
+        sync_id=new_id,
+    )
+    create_rec["syncEditDate"] = format_sync_timestamp(now + timedelta(milliseconds=1))
+    return delete_rec, create_rec
+
+
 def summarize_logs(
     logs: List[Dict[str, Any]],
     now_local: Optional[datetime] = None,

@@ -291,5 +291,125 @@ class TestSummarizeLogs(unittest.TestCase):
         )
 
 
+class TestUpdateBottleFeed(unittest.TestCase):
+    """Verify finding and building atomic edit pairs for the last bottle feed."""
+
+    def test_find_last_bottle_feed_skips_diapers_and_checks_latest_feed(self):
+        logs = [
+            {
+                "syncId": "diaper-newest",
+                "logType": CONST.LOG_TYPE_DIAPER,
+                "diaper": CONST.DIAPER_WET,
+                "startDate": "2026-12-12T23:45:00.000Z",
+            },
+            {
+                "syncId": "bottle-latest",
+                "logType": CONST.LOG_TYPE_BOTTLE,
+                "amount": 120,
+                "milkType": CONST.MILK_TYPE_FORMULA,
+                "startDate": "2026-12-12T23:00:00.000Z",
+                "notes": "bedtime",
+            },
+            {
+                "syncId": "bottle-older",
+                "logType": CONST.LOG_TYPE_BOTTLE,
+                "amount": 90,
+                "milkType": CONST.MILK_TYPE_FORMULA,
+                "startDate": "2026-12-12T20:00:00.000Z",
+            },
+        ]
+        found = MODELS.find_last_bottle_feed(logs)
+        self.assertEqual(found["syncId"], "bottle-latest")
+
+        # Explicit target_sync_id finds older bottle
+        found_older = MODELS.find_last_bottle_feed(logs, target_sync_id="bottle-older")
+        self.assertEqual(found_older["syncId"], "bottle-older")
+
+        # Rejects non-bottle explicit target
+        with self.assertRaises(ValueError):
+            MODELS.find_last_bottle_feed(logs, target_sync_id="diaper-newest")
+
+    def test_find_last_bottle_feed_rejects_when_latest_feed_is_breast(self):
+        logs = [
+            {
+                "syncId": "breast-latest",
+                "logType": CONST.LOG_TYPE_BREAST,
+                "breast": CONST.BREAST_LEFT,
+                "duration": 600,
+                "startDate": "2026-12-12T23:30:00.000Z",
+            },
+            {
+                "syncId": "bottle-older",
+                "logType": CONST.LOG_TYPE_BOTTLE,
+                "amount": 110,
+                "milkType": CONST.MILK_TYPE_FORMULA,
+                "startDate": "2026-12-12T20:00:00.000Z",
+            },
+        ]
+        with self.assertRaises(ValueError):
+            MODELS.find_last_bottle_feed(logs)
+
+        with self.assertRaises(ValueError):
+            MODELS.find_last_bottle_feed([])
+
+    def test_build_update_bottle_records_preserves_metadata_and_orders_edit_dates(self):
+        existing = {
+            "syncId": "old-bottle-uuid",
+            "logType": CONST.LOG_TYPE_BOTTLE,
+            "amount": 120.0,
+            "milkType": CONST.MILK_TYPE_BREAST_MILK,
+            "startDate": "2026-12-12T23:00:00.000Z",
+            "notes": "warmed",
+        }
+        edit_dt = datetime(2026, 12, 12, 23, 15, 0, 100000, tzinfo=timezone.utc)
+
+        del_rec, new_rec = MODELS.build_update_bottle_records(
+            CHILD_ID, existing, amount_ml=150, edit_time=edit_dt
+        )
+        self.assertEqual(del_rec["syncType"], CONST.SYNC_TYPE_DELETE)
+        self.assertEqual(del_rec["syncId"], "old-bottle-uuid")
+        self.assertEqual(del_rec["syncEditDate"], "2026-12-12T23:15:00.100Z")
+
+        self.assertEqual(new_rec["syncType"], CONST.SYNC_TYPE_CREATE)
+        self.assertNotEqual(new_rec["syncId"], "old-bottle-uuid")
+        self.assertEqual(new_rec["logType"], CONST.LOG_TYPE_BOTTLE)
+        self.assertEqual(new_rec["amount"], 150.0)
+        self.assertEqual(new_rec["milkType"], CONST.MILK_TYPE_BREAST_MILK)
+        self.assertEqual(new_rec["startDate"], "2026-12-12T23:00:00.000Z")
+        self.assertEqual(new_rec["notes"], "warmed")
+        self.assertEqual(new_rec["syncEditDate"], "2026-12-12T23:15:00.101Z")
+
+    def test_build_update_bottle_add_ml_oz_and_validation(self):
+        existing = {
+            "syncId": "old-bottle-uuid",
+            "logType": CONST.LOG_TYPE_BOTTLE,
+            "amount": 110.0,
+            "milkType": CONST.MILK_TYPE_FORMULA,
+            "startDate": "2026-12-12T23:00:00.000Z",
+        }
+        _, added = MODELS.build_update_bottle_records(CHILD_ID, existing, add_ml=30)
+        self.assertEqual(added["amount"], 140.0)
+
+        _, subtracted = MODELS.build_update_bottle_records(CHILD_ID, existing, add_ml=-20)
+        self.assertEqual(subtracted["amount"], 90.0)
+
+        _, by_oz = MODELS.build_update_bottle_records(
+            CHILD_ID, existing, amount_oz=5, milk_type="breast_milk", notes="updated"
+        )
+        self.assertAlmostEqual(by_oz["amount"], 147.9, places=1)
+        self.assertEqual(by_oz["milkType"], CONST.MILK_TYPE_BREAST_MILK)
+        self.assertEqual(by_oz["notes"], "updated")
+
+        # Rejects missing amount, multiple amount params, and negative result
+        with self.assertRaises(ValueError):
+            MODELS.build_update_bottle_records(CHILD_ID, existing)
+        with self.assertRaises(ValueError):
+            MODELS.build_update_bottle_records(
+                CHILD_ID, existing, amount_ml=120, add_ml=10
+            )
+        with self.assertRaises(ValueError):
+            MODELS.build_update_bottle_records(CHILD_ID, existing, add_ml=-200)
+
+
 if __name__ == "__main__":
     unittest.main()

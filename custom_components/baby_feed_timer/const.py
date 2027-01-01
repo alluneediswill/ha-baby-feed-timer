@@ -116,6 +116,7 @@ STORAGE_KEY_PREFIX = f"{DOMAIN}_timers"
 # Service names
 SERVICE_LOG_DIAPER = "log_diaper"
 SERVICE_LOG_BOTTLE = "log_bottle"
+SERVICE_UPDATE_LAST_BOTTLE_AMOUNT = "update_last_bottle_amount"
 SERVICE_LOG_BREAST_FEED = "log_breast_feed"
 SERVICE_LOG_EXPRESS = "log_express"
 SERVICE_LOG_SLEEP = "log_sleep"

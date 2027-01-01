@@ -1,7 +1,9 @@
-# Local secrets & environment
+# Local secrets, SSH keys & environment
 .env
 .env.*
 !.env.example
+.ssh/
+*_ed25519*
 
 # Captured network traffic & APKs
 *.har

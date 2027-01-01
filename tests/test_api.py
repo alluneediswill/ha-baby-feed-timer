@@ -178,6 +178,42 @@ class TestApiClient(unittest.TestCase):
         third = _run(client.async_get_child_logs("child-1", force_refresh=True))
         self.assertEqual(len(third), 2)
 
+    def test_push_batch_delete_and_create_in_single_sync(self):
+        def handler(method, url, headers, body):
+            if "/account/acct123/lock?" in url:
+                return FakeResponse(200, {"secret": "sec-batch"})
+            if method == "GET" and "/sync?accountID=acct123" in url:
+                return FakeResponse(200, [])
+            if method == "POST" and url.endswith("/sync"):
+                return FakeResponse(200, {"syncDate": "2026-12-13T03:10:00.000Z"})
+            raise AssertionError("Unexpected request: {} {}".format(method, url))
+
+        session = FakeSession(handler)
+        client = API.BabyFeedTimerApiClient(
+            session, "parent@example.com", "pw", account_id="acct123"
+        )
+        existing = {
+            "syncId": "old-id",
+            "logType": CONST.LOG_TYPE_BOTTLE,
+            "amount": 120.0,
+            "milkType": CONST.MILK_TYPE_FORMULA,
+            "startDate": "2026-12-13T02:00:00.000Z",
+        }
+        del_rec, new_rec = MODELS.build_update_bottle_records(
+            "child-1", existing, amount_ml=150
+        )
+        res = _run(client.async_push_logs([del_rec, new_rec]))
+        self.assertEqual(res["syncDate"], "2026-12-13T03:10:00.000Z")
+
+        post_calls = [c for c in session.calls if c[0] == "POST" and c[1].endswith("/sync")]
+        self.assertEqual(len(post_calls), 1)
+        sent = post_calls[0][3]["syncLogs"]
+        self.assertEqual(len(sent), 2)
+        self.assertEqual(sent[0]["syncType"], CONST.SYNC_TYPE_DELETE)
+        self.assertEqual(sent[0]["syncId"], "old-id")
+        self.assertEqual(sent[1]["syncType"], CONST.SYNC_TYPE_CREATE)
+        self.assertEqual(sent[1]["amount"], 150.0)
+
 
 if __name__ == "__main__":
     unittest.main()
